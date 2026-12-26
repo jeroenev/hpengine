@@ -193,9 +193,33 @@ static class Program
         // N = (-√3/2, 0, 1/2): T = (-0.5, 0, √3/2), u = 0.25, light = (√3/2)^0.25.
         var (u5, _, l5) = EnviroMapping.Of(new UEVector(100, 0, 0), new UEVector(-0.8660254f, 0, 0.5f), default);
         Check("env.formula", Math.Abs(u5 - 0.25f) < 1e-5f && Math.Abs(l5 - MathF.Pow(0.8660254f, 0.25f)) < 1e-5f, $"30°: u={u5} l={l5}");
+        LightmapTilesOfUnseenFrames();
         // Corona ray: SingleLineCheck with TraceFlags 6 (level + movers), FUN_10b26f10; a mirror mover hides the corona.
         Console.WriteLine($"RenderAuditTests: passed {_pass}, failed {_fail}");
         return _fail == 0 ? 0 : 1;
+    }
+
+    // A static lightmap tile is emitted once, on the world's first frame. HP2's "-LOADGAME=0" with a save that cannot be
+    // opened builds that frame inside the browsing tick (the LoadMap fade), where the frontend takes no tiles, and the old
+    // level plays on: the next frame must still carry them (black level surfaces otherwise).
+    static void LightmapTilesOfUnseenFrames()
+    {
+        var g = new StaticGeometry(new[] { new StaticSurface("T", 0, 0, 0, 1, 2, 0, 0, 0, 0, 0) }, Array.Empty<StaticNode>(),
+            new[] { default(UEVector) }, new[] { new UEVector(0, 0, 1), new UEVector(1, 0, 0), new UEVector(0, 1, 0) },
+            Array.Empty<int>(), Array.Empty<int>(), new[] { new StaticLightMap(0, default, 4, 4, 16f, 16f, -1) },
+            Array.Empty<int>(), Array.Empty<int>());
+        foreach (bool fade in new[] { false, true })
+        {
+            var lm = new LevelSurfLightmapRuntime(g, Array.Empty<byte>());
+            void Frame(bool drawn = true) => lm.UpdateLights(_ => null, drawn ? new SurfLightmap.FrameFx { LevelBrightness = 1f } : null, _ => (0, 255, 64));
+            Frame();
+            Check("lightmap_tiles.first_frame", lm.Tiles.Count == 1 && lm.Tiles[0].Rgb.Any(b => b != 0), $"{lm.Tiles.Count} tiles");
+            if (fade) { lm.KeepTiles(); Frame(); lm.KeepTiles(); Frame(drawn: false); lm.KeepTiles(); }
+            Frame();
+            Check("lightmap_tiles.after_unseen_frames", lm.Tiles.Count == (fade ? 1 : 0), $"unseen={fade}: {lm.Tiles.Count} tiles");
+            Frame();
+            Check("lightmap_tiles.taken_once", lm.Tiles.Count == 0, $"unseen={fade}: {lm.Tiles.Count} tiles");
+        }
     }
 
     // D-1: D3DDrv SetBlending (D3DDrv.dll.c:806-823) — PF_Translucent: RS 0x13 (SRCBLEND) = 2, 0x14 (DESTBLEND) = 4.

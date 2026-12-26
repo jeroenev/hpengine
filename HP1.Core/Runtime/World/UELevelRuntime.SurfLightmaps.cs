@@ -61,6 +61,11 @@ namespace HP1.UEScript
             return r;
         }
 
+        // A frame built inside the browsing tick (RunLoadMapFade): the frontend takes tiles after a tick, so it never sees
+        // this frame's. When the load fails the old level plays on, and a tile is emitted only when it changes, a static one
+        // only on the world's first frame: its tiles stay for the next frame. A load that succeeds drops them with the world.
+        void KeepLightmapTiles() { _surfLightmaps?.KeepTiles(); _surfSerial?.KeepTiles(); _moverLightmaps?.KeepTiles(); }
+
         // UpdateSurfaceLightmaps in two parts for RunEngineFrame. `level` (null: nothing to build this frame) is the level
         // runtime's Update: it writes only that runtime and reads only the Core frame, the producer's lightmap inputs of the
         // frame and zone actors' ambient bytes (UEProps reads are lock-free), so it may run on a worker while the mover,
@@ -70,7 +75,7 @@ namespace HP1.UEScript
             level = null;
             LevelSurfLightmapRuntime r = SurfaceLightmaps;
             if (r is null) return null;
-            if (ReferenceEquals(_surfLightmapsFrame, LatestFrame)) { r.ClearTiles(); _moverLightmaps?.Tiles.Clear(); return r; }
+            if (ReferenceEquals(_surfLightmapsFrame, LatestFrame)) { r.ClearTiles(); _moverLightmaps?.ClearTiles(); return r; }
             _surfLightmapsFrame = LatestFrame;
             if (FrameProducer?.SurfDynamicLightsRefusal is string refusal && !r.Refusals.Contains(refusal)) r.Refusals.Add(refusal);
             WorldFrame frame = LatestFrame;

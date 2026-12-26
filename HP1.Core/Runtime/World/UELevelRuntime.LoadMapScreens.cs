@@ -165,6 +165,7 @@ namespace HP1.UEScript
             {
                 AdvanceDeviceClockByStep();
                 RunEngineFrame(interp, frameNumber(), "fade", deltaSeconds); frames++;
+                KeepLightmapTiles();
                 if (FrameProducer is not null) FrameProducer.GalaxyStep = float.NaN;
                 if (LatestFrame is { } ff) PresentFadeFrameNow?.Invoke(ff);   // presenting is the frontend's job
                 if (PresentFadeFrameNow is not null)
@@ -188,6 +189,7 @@ namespace HP1.UEScript
                 level.Props.Put("LevelAction", (byte)1);
                 AdvanceDeviceClockByStep();
                 RunEngineFrame(interp, frameNumber(), "loading", deltaSeconds); frames++;
+                KeepLightmapTiles();
                 // Held and presented as the loading screen (no world): the world under it is the fade's end, FlashFog.W = 0,
                 // i.e. the flat FlashFog colour (logged), and the old world must not be drawn over the new level's scene.
                 if (LatestFrame is { } lf)

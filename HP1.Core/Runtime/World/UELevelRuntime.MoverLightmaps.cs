@@ -22,6 +22,9 @@ namespace HP1.UEScript
         public readonly UEMoverGeometry Geo;
         public readonly MoverMode3Lightmaps Mode3;
         public readonly List<LevelSurfLightmapRuntime.Tile> Tiles = new();
+        public void ClearTiles() { if (!_keepTiles) Tiles.Clear(); _keepTiles = false; }
+        public void KeepTiles() => _keepTiles = true;   // as LevelSurfLightmapRuntime.KeepTiles
+        bool _keepTiles;
         public readonly List<string> Refusals = new();
 
         // A lit polygon of a level-branch mover. Movers sharing a brush share its lightmap body: shipped keys the caches by
@@ -172,7 +175,7 @@ namespace HP1.UEScript
         public void Update(WorldFrame frame, SurfLightmap.FrameFx fx, Func<int, (int h, int s, int b)> zoneAmbient,
                            IReadOnlyDictionary<int, int[]> surfDyn, UESceneNode master)
         {
-            Tiles.Clear();
+            ClearTiles();
             if (frame is not null && fx is not null && master is not null) LevelBranch(frame, fx, zoneAmbient, surfDyn, master);
             Tiles.AddRange(Mode3.Update(frame, fx, surfDyn));
         }

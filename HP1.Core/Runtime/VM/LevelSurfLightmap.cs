@@ -589,7 +589,11 @@ namespace HP1.UEScript
         public int LightMapCount => _list.Length;
         public IReadOnlyList<int> ZonesOf(int lightMap) => _zonesOf[lightMap];
         public IReadOnlyList<Tile> Tiles => _tiles;
-        public void ClearTiles() => _tiles.Clear();
+        public void ClearTiles() { if (!_keepTiles) _tiles.Clear(); _keepTiles = false; }
+        // The next frame adds its tiles to the present ones instead of replacing them: nobody took these
+        // (UELevelRuntime.KeepLightmapTiles).
+        public void KeepTiles() => _keepTiles = true;
+        bool _keepTiles;
 
         // A lightmap's surface — the first surface referencing it
         // (every FBspSurf has its own lightmap; no repeats in the data — checked).
@@ -621,7 +625,7 @@ namespace HP1.UEScript
         public void Update(WorldFrame frame, SurfLightmap.FrameFx fx, Func<int, (int h, int s, int b)> zoneAmbient,
                            IReadOnlyDictionary<int, int[]> surfDyn = null)
         {
-            if (frame?.Actors == null || fx == null) { _tiles.Clear(); FrameLightmaps = 0; RestoredLightmaps = 0; return; }
+            if (frame?.Actors == null || fx == null) { ClearTiles(); FrameLightmaps = 0; RestoredLightmaps = 0; return; }
             foreach (int e in _changedExports) _exportChanged[e] = false;
             _changedExports.Clear();
             // A vanished export is a change (its light in the list became null).
@@ -765,7 +769,7 @@ namespace HP1.UEScript
                                  Func<int, IReadOnlyList<MoverMode3.LightIn>> dynOf = null)
         {
             DynamicLightmaps = 0;
-            _tiles.Clear();
+            ClearTiles();
             FrameLightmaps = 0; RestoredLightmaps = 0;
             if (fx == null) return;
             _generation++;
